@@ -1,7 +1,8 @@
 from django import forms
 from django.contrib.auth import authenticate
+from django.db.models import Sum
 
-from .models import Movie, User
+from .models import Movie, Reservation, Showtime, User
 
 
 class RegistrationForm(forms.ModelForm):
@@ -50,6 +51,42 @@ class LoginForm(forms.Form):
 
 class ReservationForm(forms.Form):
     seats = forms.IntegerField(min_value=1, max_value=10, label="Number of seats")
+
+    def __init__(self, *args, showtime=None, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.showtime = showtime
+        self.user = user
+
+    def clean(self):
+        cleaned_data = super().clean()
+        seats = cleaned_data.get("seats")
+        if not seats or not self.showtime or not self.user:
+            return cleaned_data
+
+        total_reserved = (
+            Reservation.objects.filter(
+                showtime=self.showtime,
+                status=Reservation.Status.CONFIRMED,
+            ).aggregate(total=Sum("seats"))["total"]
+            or 0
+        )
+
+        if total_reserved + seats > self.showtime.max_seats:
+            available = self.showtime.max_seats - total_reserved
+            raise forms.ValidationError(
+                f"Only {available} seat(s) available for this showtime."
+            )
+
+        if Reservation.objects.filter(
+            user=self.user,
+            showtime=self.showtime,
+            status=Reservation.Status.CONFIRMED,
+        ).exists():
+            raise forms.ValidationError(
+                "You already have a reservation for this showtime."
+            )
+
+        return cleaned_data
 
 
 class SearchForm(forms.Form):

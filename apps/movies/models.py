@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 
 class UserManager(BaseUserManager):
@@ -45,6 +46,7 @@ class Showtime(models.Model):
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE)
     start_time = models.DateTimeField()
     price = models.DecimalField(max_digits=6, decimal_places=2)
+    max_seats = models.PositiveIntegerField(default=100)
 
     def __str__(self):
         return f"{self.movie.title} at {self.start_time}"
@@ -56,13 +58,27 @@ class Reservation(models.Model):
         CANCELLED = "cancelled", "Cancelled"
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    showtime = models.ForeignKey(Showtime, on_delete=models.CASCADE)
+    showtime = models.ForeignKey(Showtime, on_delete=models.CASCADE, null=True, blank=True)
+    movie = models.ForeignKey(Movie, on_delete=models.CASCADE, null=True, blank=True)
+    date = models.DateField(null=True, blank=True)
     seats = models.PositiveIntegerField(default=1)
     status = models.CharField(
         max_length=10,
         choices=Status.choices,
         default=Status.CONFIRMED,
     )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "movie", "date"],
+                condition=models.Q(status="confirmed"),
+                name="unique_confirmed_reservation_per_user_movie_date",
+            )
+        ]
 
     def __str__(self):
+        if self.movie and self.date:
+            return f"{self.user.email} - {self.movie.title} on {self.date} ({self.status})"
         return f"{self.user.email} - {self.showtime.movie.title} at {self.showtime.start_time} ({self.status})"

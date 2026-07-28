@@ -241,3 +241,204 @@ input[type="submit"]:focus-visible {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+.calendar-container {
+  margin-top: var(--spacing-lg);
+  max-width: 600px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  overflow: hidden;
+  padding: var(--spacing-md);
+  background-color: var(--color-bg);
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-md);
+}
+
+.calendar-header span {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.calendar-nav {
+  padding: var(--spacing-sm) var(--spacing-md);
+  font-size: 0.875rem;
+  min-width: 80px;
+  background-color: var(--color-bg);
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.calendar-nav:hover:not(:disabled) {
+  background-color: var(--color-bg-alt);
+}
+
+.calendar-nav:active:not(:disabled) {
+  background-color: var(--color-border);
+}
+
+.calendar-nav:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.calendar-day-header {
+  padding: var(--spacing-sm) var(--spacing-xs);
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--color-text-light);
+  background-color: var(--color-bg-alt);
+}
+
+.calendar-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  aspect-ratio: 1;
+  padding: var(--spacing-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  background-color: var(--color-bg);
+  transition: background-color 0.15s ease;
+}
+
+.calendar-date-number {
+  display: block;
+  font-weight: 500;
+  text-align: center;
+}
+
+.calendar-date-empty {
+  background-color: transparent;
+  border: none;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.calendar-date-available {
+  cursor: pointer;
+}
+
+.calendar-date-available:hover {
+  background-color: #e8f5e9;
+}
+
+.calendar-date:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.calendar-date-selected {
+  background-color: var(--color-accent);
+  color: #fff;
+  border-color: var(--color-accent);
+  border-width: 2px;
+}
+
+.calendar-date-selected:hover {
+  background-color: var(--color-accent-hover);
+}
+
+.calendar-date-disabled,
+.calendar-date-past {
+  background-color: var(--color-bg-alt);
+  color: var(--color-text-light);
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.calendar-date-disabled:hover,
+.calendar-date-past:hover {
+  background-color: var(--color-bg-alt);
+}
+
+.calendar-date-weekend {
+  background-color: var(--color-bg-alt);
+  color: var(--color-text-light);
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.calendar-date-weekend:hover {
+  background-color: var(--color-bg-alt);
+}
+
+.calendar-date-booked {
+  background-color: #f8d7da;
+  color: var(--color-text-light);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.calendar-date-booked:hover {
+  background-color: #f8d7da;
+}
+
+.calendar-seat-badge {
+  display: inline-block;
+  margin-top: var(--spacing-xs);
+  padding: 1px 6px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: #fff;
+  background-color: var(--color-success);
+  border-radius: 10px;
+}
+
+.calendar-date-booked .calendar-seat-badge {
+  background-color: var(--color-error);
+}
+
+.calendar-prompt {
+  margin-top: var(--spacing-md);
+  color: var(--color-text-light);
+  font-style: italic;
+}
+
+.btn-reserve {
+  display: block;
+  width: 100%;
+  padding: var(--spacing-md) var(--spacing-lg);
+  margin-top: var(--spacing-md);
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #fff;
+  background-color: var(--color-accent);
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-reserve:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+}
+
+.btn-reserve:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button:disabled,
+input[type="submit"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

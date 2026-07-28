@@ -49,7 +49,7 @@ The system SHALL display a list of all movies at `/movies/`, showing title, desc
 - **THEN** the system returns HTTP 200 and renders an empty list message inside a `<main>` element
 
 ### Requirement: Reservation processing
-The system SHALL accept a POST request at `/reserve/<showtime_id>/` that validates user-provided seat count via a Django Form with explicit `<label>` elements for each input, associates the reservation with the authenticated user, and redirects to the confirmation page.
+The system SHALL accept a POST request at `/reserve/<showtime_id>/` that validates user-provided seat count via a Django Form with explicit `<label>` elements for each input, associates the reservation with the authenticated user, enforces seat capacity limits and one-reservation-per-user rules using atomic transactions with row-level locking, and redirects to the confirmation page.
 
 #### Scenario: Reservation created with form input
 - **WHEN** a user is authenticated and submits a valid seat count via POST to `/reserve/1/`
@@ -70,6 +70,14 @@ The system SHALL accept a POST request at `/reserve/<showtime_id>/` that validat
 #### Scenario: Reservation form renders
 - **WHEN** a GET request is made to `/reserve/1/` by an authenticated user
 - **THEN** the system returns HTTP 200 and renders `movies/reserve.html` with a form containing a seat count field with an explicit `<label>` element
+
+#### Scenario: Overbooking prevented
+- **WHEN** a user submits a reservation where current total reserved seats + requested seats exceeds max_seats
+- **THEN** the system returns the reservation form with a validation error indicating insufficient available seats
+
+#### Scenario: Duplicate reservation blocked
+- **WHEN** a user submits a reservation for a showtime where they already have a confirmed reservation
+- **THEN** the system returns the reservation form with a validation error indicating they already have a reservation for this showtime
 
 ### Requirement: Reservation confirmation page
 The system SHALL display a confirmation page at `/reservation/<id>/` showing the reservation details (user email, movie title, showtime, seats, status) inside semantic HTML structure.

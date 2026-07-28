@@ -1,0 +1,365 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Reservation</title>
+    <link rel="stylesheet" href="{% static 'movies/css/style.css' %}">
+    <style>
+        .calendar-container {
+            max-width: 350px;
+            margin: 20px 0;
+            border: 2px solid #999;
+            padding: 10px;
+            background-color: #fff;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.1);
+        }
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        .calendar-nav {
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 1.2em;
+            color: #555;
+        }
+        .calendar-nav:disabled {
+            color: #ccc;
+            cursor: default;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            text-align: center;
+        }
+        .calendar-day-header {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .calendar-date, .calendar-date-empty {
+            padding: 10px 0;
+            border: 1px solid #eee;
+            background-color: #fff;
+            cursor: pointer;
+        }
+        .calendar-date-empty {
+            background-color: transparent;
+            border: none;
+            cursor: default;
+        }
+        .calendar-date-available:hover {
+            background-color: #e6ffe6;
+            border: 1px solid #99cc99;
+            color: #006600;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .calendar-date-selected {
+            background-color: #0056b3;
+            color: white;
+            font-weight: bold;
+        }
+        .btn-reserve {
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-reserve:disabled {
+            background-color: #ccc;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        /* 💡 【Step 1】追加したデザイン（CSS）部分 */
+        .booking-wrapper {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+        .showtimes-box {
+            flex: 1;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            min-height: 250px;
+        }
+        .showtime-item {
+            background: #fff;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+        }
+        .text-sun, .text-sun .calendar-date-number { color: red !important; }
+        .text-sat, .text-sat .calendar-date-number { color: blue !important; }
+        .calendar-date-disabled, .calendar-date-weekend {
+            background-color: #ffffff !important;
+            cursor: not-allowed;
+            opacity: 0.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-wrapper">
+        <header>
+            <div class="container">
+                <h1>The Movies</h1>
+                <nav>
+                    <a href="{% url 'movie-list' %}">Browse Movies</a>
+                    <a href="{% url 'book' %}">Book Ticket</a>
+                    <a href="{% url 'movie-search' %}">Search</a>
+                    <a href="{% url 'login' %}">Log In</a>
+                    <a href="{% url 'register' %}">Register</a>
+                </nav>
+            </div>
+        </header>
+
+        <main class="container">
+            <h2>Make a Reservation</h2>
+
+            {% if error %}
+                <div class="error-message">{{ error }}</div>
+            {% endif %}
+
+            <form method="post" action="{% url 'book-reservation' %}">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="movie-select">Select a movie</label>
+                    <select id="movie-select" name="movie" required>
+                        <option value="">-- Choose a movie --</option>
+                        {% for movie in movies %}
+                            <option value="{{ movie.pk }}">{{ movie.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- 💡 【Step 2】追加したカレンダーと上映時間のHTML部分 -->
+                <div class="booking-wrapper">
+                    <div class="calendar-container" style="margin: 0;">
+                        <div class="calendar-header">
+                            <button type="button" id="prev-month" class="calendar-nav" disabled>&laquo; Prev</button>
+                            <span id="calendar-month-label"></span>
+                            <button type="button" id="next-month" class="calendar-nav">&raquo; Next</button>
+                        </div>
+                        <div class="calendar-grid" id="calendar-grid">
+                            <div class="calendar-day-header text-sun">Sun</div>
+                            <div class="calendar-day-header">Mon</div>
+                            <div class="calendar-day-header">Tue</div>
+                            <div class="calendar-day-header">Wed</div>
+                            <div class="calendar-day-header">Thu</div>
+                            <div class="calendar-day-header">Fri</div>
+                            <div class="calendar-day-header text-sat">Sat</div>
+                        </div>
+                        <p id="calendar-prompt" class="calendar-prompt">Select a date for your reservation.</p>
+                    </div>
+
+                    <div class="showtimes-box">
+                        <h3>Showtimes</h3>
+                        <div id="showtimes-list">
+                            <p style="color: #666;">Select a date to view showtimes.</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- ここまで -->
+
+                <input type="hidden" id="selected-date" name="date" value="">
+                <input type="hidden" id="selected-showtime" name="showtime_id" value="">
+
+                <div class="form-group">
+                    <button type="submit" id="reserve-btn" class="btn-reserve" disabled>Reserve</button>
+                </div>
+            </form>
+        </main>
+
+        <footer>
+            <div class="container">
+                <p>&copy; 2026 The Movies. All rights reserved.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 💡 【Step 3】新しくなった裏側の処理（JavaScript）部分 -->
+    <script>
+        (function() {
+            var grid = document.getElementById('calendar-grid');
+            var label = document.getElementById('calendar-month-label');
+            var prevBtn = document.getElementById('prev-month');
+            var nextBtn = document.getElementById('next-month');
+            var dateInput = document.getElementById('selected-date');
+            var reserveBtn = document.getElementById('reserve-btn');
+            var movieSelect = document.getElementById('movie-select');
+            var showtimesList = document.getElementById('showtimes-list'); 
+            var showtimeInput = document.getElementById('selected-showtime');
+            
+            var today = new Date();
+            var currentYear = today.getFullYear();
+            var currentMonth = today.getMonth();
+            var selectedDate = null;
+            var availableDates = {}; 
+
+            var MONTH_NAMES = [
+                'January','February','March','April','May','June',
+                'July','August','September','October','November','December'
+            ];
+
+            function clearSelection() {
+                selectedDate = null;
+                dateInput.value = '';
+                reserveBtn.disabled = true;
+                showtimesList.innerHTML = '<p style="color: #666;">Select a date to view showtimes.</p>'; 
+                grid.querySelectorAll('.calendar-date-selected').forEach(function(el) {
+                    el.classList.remove('calendar-date-selected');
+                    el.classList.add('calendar-date-available');
+                });
+            }
+
+            movieSelect.addEventListener('change', function() {
+                var movieId = this.value;
+                clearSelection();
+                availableDates = {}; 
+                
+                if (movieId) {
+                    fetch('/api/availability/?movie_id=' + movieId)
+                        .then(response => response.json())
+                        .then(data => {
+                            data.forEach(item => {
+                                if (item.available_seats > 0) {
+                                    availableDates[item.date] = item;
+                                }
+                            });
+                            renderCalendar(); 
+                        });
+                } else {
+                    renderCalendar(); 
+                }
+            });
+
+            function renderCalendar() {
+                grid.querySelectorAll('.calendar-date, .calendar-date-empty').forEach(function(el) {
+                    el.remove();
+                });
+
+                label.textContent = MONTH_NAMES[currentMonth] + ' ' + currentYear;
+                prevBtn.disabled = (currentMonth === today.getMonth() && currentYear === today.getFullYear());
+
+                var firstDay = new Date(currentYear, currentMonth, 1).getDay();
+                var daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+                for (var i = 0; i < firstDay; i++) {
+                    var empty = document.createElement('div');
+                    empty.className = 'calendar-date calendar-date-empty';
+                    grid.appendChild(empty);
+                }
+
+                for (var day = 1; day <= daysInMonth; day++) {
+                    var cellDate = new Date(currentYear, currentMonth, day);
+                    var cell = document.createElement('div');
+                    cell.className = 'calendar-date';
+                    cell.setAttribute('role', 'button');
+                    cell.setAttribute('tabindex', '0');
+
+                    var dayOfWeek = cellDate.getDay();
+                    if (dayOfWeek === 0) cell.classList.add('text-sun');
+                    if (dayOfWeek === 6) cell.classList.add('text-sat');
+
+                    var dayNum = document.createElement('span');
+                    dayNum.className = 'calendar-date-number';
+                    dayNum.textContent = day;
+                    cell.appendChild(dayNum);
+
+                    var mm = String(currentMonth + 1).padStart(2, '0');
+                    var dd = String(day).padStart(2, '0');
+                    var dateStr = currentYear + '-' + mm + '-' + dd;
+                    cell.setAttribute('aria-label', MONTH_NAMES[currentMonth] + ' ' + day + ', ' + currentYear);
+
+                    if (movieSelect.value && availableDates[dateStr]) {
+                        cell.classList.add('calendar-date-available');
+                        
+                        (function(d, ds) {
+                            function selectDate() {
+                                grid.querySelectorAll('.calendar-date-selected').forEach(function(el) {
+                                    el.classList.remove('calendar-date-selected');
+                                    el.classList.add('calendar-date-available');
+                                });
+                                d.classList.remove('calendar-date-available');
+                                d.classList.add('calendar-date-selected');
+                                selectedDate = ds;
+                                dateInput.value = ds;
+                                //reserveBtn.disabled = false;
+
+                                var showtimesData = availableDates[ds].showtimes;
+                                var html = '';
+                                showtimesData.forEach(function(st) {
+                                    var formattedPrice = parseInt(st.price, 10).toLocaleString() + ' yen';
+                                    html += '<div class="showtime-item" data-showtime-id="' + st.id + '" style="cursor: pointer;">';
+                                    html += '<strong>' + st.time + '</strong><br>';
+                                    html += 'Available seats: ' + st.available_seats + 'seats / Price: ' + formattedPrice;
+                                    html += '</div>';
+                                });
+                                showtimesList.innerHTML = html;
+
+                                showtimesList.querySelectorAll('.showtime-item').forEach(function(item) {
+                                    item.addEventListener('click', function() {
+                                        showtimesList.querySelectorAll('.showtime-item').forEach(function(el) {
+                                            el.style.borderColor = '#ccc';
+                                            el.style.backgroundColor = '#fff';
+                                        });
+                                        this.style.borderColor = '#0056b3';
+                                        this.style.backgroundColor = '#e6f2ff';
+                                        showtimeInput.value = this.getAttribute('data-showtime-id');
+
+                                        reserveBtn.disabled = false;
+                                    });
+                                });
+                            }
+                            cell.addEventListener('click', selectDate);
+                            cell.addEventListener('keydown', function(e) {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    selectDate();
+                                }
+                            });
+                        })(cell, dateStr);
+
+                    } else {
+                        cell.classList.add('calendar-date-disabled');
+                        cell.setAttribute('aria-disabled', 'true');
+                    }
+
+                    grid.appendChild(cell);
+                }
+            }
+
+            prevBtn.addEventListener('click', function() {
+                if (currentMonth === today.getMonth() && currentYear === today.getFullYear()) return;
+                clearSelection();
+                currentMonth--;
+                if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+                renderCalendar();
+            });
+
+            nextBtn.addEventListener('click', function() {
+                clearSelection();
+                currentMonth++;
+                if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+                renderCalendar();
+            });
+
+            renderCalendar();
+        })();
+    </script>
+</body>
+</html>
